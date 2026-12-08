@@ -1,6 +1,6 @@
-# Course Grade Calculator
+# PSY 460 Grade Calculator
 
-A one-page calculator that lets students work out their course grade from five equally weighted parts:
+A one-page calculator that lets PSY 460 students work out their course grade from five equally weighted parts:
 
 | Assessment | Date | Weight |
 |---|---|---|
