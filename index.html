@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course Grade Calculator</title>
+<meta name="claude:search" content="A grade calculator for a course weighted 20% each on class participation, video reflections, the midterm, the final exam and an oral exam. Students type a percentage for each part and see their current grade, letter grade, best and worst case, and the average they need on what is left to reach a target. Looks like a marked-up gradebook page with a red-pen letter grade.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;800&family=Public+Sans:wght@400;600&family=Caveat:wght@700&display=swap">
+<style>
+/*
+VOICE: calm, clear study tool; a student checks it between classes.
+IDEA: a gradebook page, with the teacher's red-pen grade circled in the margin.
+PICTURE: the live grade, large and circled, over a ruled bar of five 20% blocks that fill as scores come in.
+COLOUR and TYPE: white paper, graphite ink, blue rule lines, red-pen accent; Schibsted Grotesk + Public Sans, Caveat for the pen mark.
+LAYOUT: inputs in one column, result panel beside them; stacks title, result, inputs under 760px.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#13161c);--paper:light-dark(#f6f8fb,#1b1f27);--ink:light-dark(#1b2230,#e7ebf2);--soft:light-dark(#5b6576,#9aa4b5);
+--rule:light-dark(#c9d6ea,#2c3646);--fill:light-dark(#2f4a7a,#8fb0e6);--fill2:light-dark(#dbe5f4,#26324a);--pen:light-dark(#d2322b,#ff6a5f);--ok:light-dark(#1f7a4d,#5fd39a);
+--disp:"Schibsted Grotesk",system-ui,sans-serif;--body:"Public Sans",system-ui,sans-serif;--hand:"Caveat","Comic Sans MS",cursive}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding-block:clamp(24px,4vw,56px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:800 clamp(30px,4.4vw,44px)/1.05 var(--disp);margin:0 0 8px;text-wrap:balance}
+.lede{color:var(--soft);margin:0 0 28px;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+form{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 9.5rem;gap:6px 14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
+.row:first-child{border-top:1px solid var(--rule)}
+.row label{font-weight:600}
+.meta{grid-column:1;color:var(--soft);font-size:14px;line-height:1.35}
+.row input{grid-column:2;grid-row:1/span 2;width:100%;font:16px var(--body);font-variant-numeric:tabular-nums;padding:10px 12px;min-height:44px;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
+.row input:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--fill);outline-offset:2px}
+.row input.bad{border-color:var(--pen)}
+.row .err{grid-column:1/-1;color:var(--pen);font-size:14px}
+.w{display:inline-block;font-size:13px;font-weight:600;color:var(--fill);background:var(--fill2);border-radius:99px;padding:1px 8px;margin-left:6px;white-space:nowrap}
+.hint{font-size:14px;color:var(--soft);margin:2px 0 0}
+.hint code{background:var(--paper);padding:1px 5px;border-radius:4px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 15px var(--body);min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--fill)}
+.sample{font-size:14px;color:var(--soft)}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;padding:clamp(18px,3vw,28px);position:sticky;top:max(16px,env(safe-area-inset-top,0px));
+background-image:repeating-linear-gradient(to bottom,transparent 0 31px,var(--rule) 31px 32px);background-position:0 18px}
+.top{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.mark{position:relative;width:132px;height:112px;display:grid;place-items:center;flex:none}
+.mark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mark span{font:700 64px/1 var(--hand);color:var(--pen);transform:rotate(-6deg)}
+.pct{font:800 clamp(44px,7vw,64px)/1 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap{color:var(--soft);font-size:14px;margin-top:4px}
+.bar{display:flex;gap:4px;margin:24px 0 8px;height:64px}
+.seg{flex:1;position:relative;border-radius:6px;background:var(--fill2);overflow:hidden;border:1px solid var(--rule)}
+.seg.empty{background:repeating-linear-gradient(135deg,var(--fill2) 0 6px,transparent 6px 12px)}
+.seg i{position:absolute;left:0;right:0;bottom:0;background:var(--fill);transition:height .5s ease}
+.seg b{position:absolute;inset:auto 0 4px;text-align:center;font:600 13px var(--body);color:var(--bg);mix-blend-mode:normal;z-index:1;font-variant-numeric:tabular-nums}
+.seg.low b,.seg.empty b{color:var(--ink)}
+.legend{display:flex;gap:4px;font-size:12.5px;line-height:1.2;color:var(--soft);text-align:center}
+.legend span{flex:1}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 0;padding:16px 0 0;border-top:1.5px solid var(--ink)}
+.stats div{display:grid;gap:2px}
+.stats dt{font-size:13px;color:var(--soft)}
+.stats dd{margin:0;font:800 22px/1.1 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}
+.need{margin-top:20px;padding-top:16px;border-top:1px solid var(--rule);display:grid;gap:10px}
+.need label{font-weight:600}
+.need .ln{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select{font:16px var(--body);min-height:44px;padding:0 10px;border-radius:8px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink)}
+#needOut{margin:0;font-size:15.5px}
+#needOut strong{font-family:var(--disp);font-size:18px}
+.good{color:var(--ok)}.warn{color:var(--pen)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px;font-variant-numeric:tabular-nums}
+td{padding:4px 6px;border-bottom:1px solid var(--rule)}td:nth-child(2){text-align:right;color:var(--soft)}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:32px}
+.foot{color:var(--soft);font-size:14px;margin-top:32px;max-width:70ch}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.card{position:static;order:-1}}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr) 7.5rem}.stats dd{font-size:19px}.mark{width:104px;height:92px}.mark span{font-size:52px}}
+@media(prefers-reduced-motion:reduce){.seg i{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>What's my grade?</h1>
+  <p class="lede">Enter what you've earned so far in each part of the course. Leave a box blank if it hasn't been graded yet; your current grade only counts the parts that have.</p>
+
+  <div class="grid">
+    <form id="f" novalidate>
+      <div id="rows"></div>
+      <p class="hint">Enter each score as a percentage, like <code>86</code>.</p>
+      <div class="acts">
+        <button type="button" id="clear">Clear all</button>
+        <button type="button" id="ex">Load example</button>
+        <span class="sample" id="sampleNote">Showing example scores.</span>
+      </div>
+    </form>
+
+    <aside class="card" aria-live="polite">
+      <div class="top">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 132 112"><path d="M70 8C30 6 6 28 8 58s30 48 64 46 54-22 52-50S96 4 52 14" fill="none" stroke="var(--pen)" stroke-width="3.5" stroke-linecap="round"/></svg>
+          <span id="letter">–</span>
+        </div>
+        <div>
+          <div class="pct" id="pct">–</div>
+          <div class="cap" id="cap">Current grade</div>
+        </div>
+      </div>
+
+      <div class="bar" id="bar"></div>
+      <div class="legend" id="legend"></div>
+
+      <dl class="stats">
+        <div><dt>Points banked</dt><dd id="banked">–</dd></div>
+        <div><dt>Lowest possible</dt><dd id="lo">–</dd></div>
+        <div><dt>Highest possible</dt><dd id="hi">–</dd></div>
+      </dl>
+
+      <div class="need">
+        <div class="ln"><label for="target">I'm aiming for</label><select id="target"></select></div>
+        <p id="needOut"></p>
+      </div>
+
+      <details>
+        <summary>Letter grade scale</summary>
+        <table><tbody id="scale"></tbody></table>
+      </details>
+    </aside>
+  </div>
+
+  <p class="foot">Letter grades follow the course grade distribution. Scores are saved in this browser only.</p>
+</main>
+
+<script>
+{
+const parts=[
+  {id:'part',name:'Class participation',short:'Participation',when:'Weekly',w:20},
+  {id:'vid',name:'Video reflections',short:'Reflections',when:'Due Sundays by 11:59 pm',w:20},
+  {id:'mid',name:'Midterm',short:'Midterm',when:'February 8',w:20},
+  {id:'fin',name:'Final exam',short:'Final',when:'March 15 at 2:45 pm',w:20},
+  {id:'oral',name:'Oral exam',short:'Oral',when:'Date TBD',w:20}
+];
+const scale=[['A',94],['A-',90],['B+',87],['B',84],['B-',80],['C+',77],['C',74],['C-',70],['D+',67],['D',64],['D-',61],['F',0]];
+const example={part:'94',vid:'90',mid:'81',fin:'',oral:''};
+const KEY='grade-calc-v2';
+const $=id=>document.getElementById(id);
+const letterFor=p=>scale.find(s=>p>=s[1])[0];
+const fmt=n=>(Math.round(n*10)/10).toFixed(1).replace(/\.0$/,'');
+
+$('rows').innerHTML=parts.map(p=>`<div class="row">
+  <label for="${p.id}">${p.name}<span class="w">${p.w}%</span></label>
+  <div class="meta">${p.when}</div>
+  <input id="${p.id}" inputmode="decimal" autocomplete="off" placeholder="Not graded" aria-describedby="${p.id}-e">
+  <div class="err" id="${p.id}-e" hidden></div></div>`).join('');
+$('legend').innerHTML=parts.map(p=>`<span>${p.short}</span>`).join('');
+$('scale').innerHTML=scale.map((s,i)=>`<tr><td>${s[0]}</td><td>${s[1]}–${i===0?'100':(scale[i-1][1]-0.1).toFixed(1)}%</td></tr>`).join('');
+$('target').innerHTML=scale.slice(0,-1).map(s=>`<option value="${s[1]}">${s[0]} (${s[1]}%)</option>`).join('');
+
+function parse(str){
+  const t=str.trim();
+  if(!t)return {v:null};
+  const n=t.replace(/%$/,'').trim();
+  if(!/^\d+(\.\d+)?$/.test(n))return {err:'Enter a percentage, like 86.'};
+  if(+n>150)return {err:'That is over 150%. Check for a typo.'};
+  return {v:+n};
+}
+
+function save(){try{const o={};parts.forEach(p=>o[p.id]=$(p.id).value);o.target=$('target').value;localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+
+function calc(){
+  let earned=0,gw=0,rw=0;const segs=[];
+  for(const p of parts){
+    const inp=$(p.id),r=parse(inp.value),e=$(p.id+'-e');
+    inp.classList.toggle('bad',!!r.err);e.hidden=!r.err;e.textContent=r.err||'';
+    if(r.v==null||r.err){rw+=p.w;segs.push(null);continue}
+    earned+=r.v*p.w/100;gw+=p.w;segs.push(r.v);
+  }
+  $('bar').innerHTML=segs.map((v,i)=>v==null
+    ?`<div class="seg empty" title="${parts[i].name}: not graded"><b>–</b></div>`
+    :`<div class="seg${v<30?' low':''}" title="${parts[i].name}: ${fmt(v)}%"><i style="height:${Math.min(v,100)}%"></i><b>${fmt(v)}</b></div>`).join('');
+  if(!gw){
+    $('pct').textContent='–';$('letter').textContent='–';$('cap').textContent='Enter a score to see your grade';
+    ['banked','lo','hi'].forEach(k=>$(k).textContent='–');
+    $('needOut').textContent='';return;
+  }
+  const cur=earned/gw*100,lo=earned,hi=earned+rw;
+  $('pct').textContent=fmt(cur)+'%';
+  $('letter').textContent=letterFor(cur);
+  $('cap').textContent=rw?`Current grade, based on ${gw}% of the course`:'Final course grade';
+  $('banked').textContent=fmt(earned)+' / 100';
+  $('lo').textContent=fmt(lo)+'%';
+  $('hi').textContent=fmt(hi)+'%';
+  const T=+$('target').value,L=$('target').selectedOptions[0].textContent.split(' ')[0],out=$('needOut');
+  if(!rw){out.innerHTML=cur>=T?`<span class="good">You reached ${L}.</span>`:`<span class="warn">Your final grade is below ${L}.</span>`;return}
+  const need=(T-earned)/rw*100,left=parts.filter((p,i)=>segs[i]==null).map(p=>p.short.toLowerCase()).join(', ');
+  if(need<=0)out.innerHTML=`<span class="good">You've locked in at least ${L}</span>, even with zeros on what's left.`;
+  else if(need>100)out.innerHTML=`<span class="warn">${L} is out of reach.</span> You'd need <strong>${fmt(need)}%</strong> on average across ${left}.`;
+  else out.innerHTML=`You need an average of <strong>${fmt(need)}%</strong> across ${left} (${rw}% of the course).`;
+}
+
+function load(o){parts.forEach(p=>$(p.id).value=o[p.id]||'');if(o.target)$('target').value=o.target}
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(saved){load(saved);$('sampleNote').hidden=true}else{load(example);$('target').value='87'}
+
+$('f').addEventListener('input',()=>{$('sampleNote').hidden=true;calc();save()});
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('target').addEventListener('change',()=>{calc();save()});
+$('clear').addEventListener('click',()=>{parts.forEach(p=>$(p.id).value='');$('sampleNote').hidden=true;calc();save();$(parts[0].id).focus()});
+$('ex').addEventListener('click',()=>{load(example);$('target').value='87';$('sampleNote').hidden=false;calc();save()});
+calc();
+}
+</script>
+</body>
+</html>
