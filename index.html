@@ -30,8 +30,7 @@ form{display:grid;gap:14px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 9.5rem;gap:6px 14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
 .row:first-child{border-top:1px solid var(--rule)}
 .row label{font-weight:600}
-.meta{grid-column:1;color:var(--soft);font-size:14px;line-height:1.35}
-.row input{grid-column:2;grid-row:1/span 2;width:100%;font:16px var(--body);font-variant-numeric:tabular-nums;padding:10px 12px;min-height:44px;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
+.row input{grid-column:2;grid-row:1;width:100%;font:16px var(--body);font-variant-numeric:tabular-nums;padding:10px 12px;min-height:44px;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
 .row input:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--fill);outline-offset:2px}
 .row input.bad{border-color:var(--pen)}
 .row .err{grid-column:1/-1;color:var(--pen);font-size:14px}
@@ -133,11 +132,11 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:32px}
 <script>
 {
 const parts=[
-  {id:'part',name:'Class participation',short:'Participation',when:'Weekly',w:20},
-  {id:'vid',name:'Video reflections',short:'Reflections',when:'Due Sundays by 11:59 pm',w:20},
-  {id:'mid',name:'Midterm',short:'Midterm',when:'February 8',w:20},
-  {id:'fin',name:'Final exam',short:'Final',when:'March 15 at 2:45 pm',w:20},
-  {id:'oral',name:'Oral exam',short:'Oral',when:'Date TBD',w:20}
+  {id:'part',name:'Class participation',short:'Participation',w:20},
+  {id:'vid',name:'Video reflections',short:'Reflections',w:20},
+  {id:'mid',name:'Midterm',short:'Midterm',w:20},
+  {id:'fin',name:'Final exam',short:'Final',w:20},
+  {id:'oral',name:'Oral exam',short:'Oral',w:20}
 ];
 const scale=[['A',94],['A-',90],['B+',87],['B',84],['B-',80],['C+',77],['C',74],['C-',70],['D+',67],['D',64],['D-',61],['F',0]];
 const example={part:'94',vid:'90',mid:'81',fin:'',oral:''};
@@ -148,7 +147,6 @@ const fmt=n=>(Math.round(n*10)/10).toFixed(1).replace(/\.0$/,'');
 
 $('rows').innerHTML=parts.map(p=>`<div class="row">
   <label for="${p.id}">${p.name}<span class="w">${p.w}%</span></label>
-  <div class="meta">${p.when}</div>
   <input id="${p.id}" inputmode="decimal" autocomplete="off" placeholder="Not graded" aria-describedby="${p.id}-e">
   <div class="err" id="${p.id}-e" hidden></div></div>`).join('');
 $('legend').innerHTML=parts.map(p=>`<span>${p.short}</span>`).join('');
